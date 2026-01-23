@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="premium-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#06B6D4;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Minimalist 'KF' with a sleek, interlocking feel -->
+  <text x="50" y="65" font-family="'Inter', -apple-system, sans-serif" font-weight="900" font-size="52" fill="url(#premium-gradient)" text-anchor="middle" letter-spacing="-2">KF</text>
+  <!-- A simple premium underline/accent -->
+  <rect x="35" y="70" width="30" height="3" rx="1.5" fill="url(#premium-gradient)" opacity="0.8" />
+</svg>
