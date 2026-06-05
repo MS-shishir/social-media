@@ -54,12 +54,15 @@
           <div v-if="!activeChat" class="flex flex-col h-full bg-white dark:bg-[#121212]">
             <!-- Header -->
             <div class="px-5 py-4 flex items-center justify-between border-b border-gray-100 dark:border-[#212328]">
-              <h2 class="font-bold text-xl text-gray-900 dark:text-gray-100">{{ authStore.user?.username || 'Messages' }}</h2>
+              <h2 class="font-bold text-xl text-gray-900 dark:text-gray-100">{{ isSearching ? 'New Message' : (authStore.user?.username || 'Messages') }}</h2>
               <div class="flex items-center gap-4">
-                 <button @click="searchQuery = ''; isSearching = true" class="text-gray-900 dark:text-gray-100 hover:opacity-90">
+                 <button v-if="!isSearching" @click="searchQuery = ''; isSearching = true" class="text-gray-900 dark:text-gray-100 hover:opacity-90">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
+                 </button>
+                 <button v-else @click="isSearching = false; searchQuery = ''" class="text-gray-500 hover:text-gray-900 dark:hover:text-white font-semibold text-sm">
+                    Cancel
                  </button>
                  <button @click="togglePanel" class="text-gray-500 hover:text-gray-900 dark:hover:text-white">
                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -74,6 +77,7 @@
                <div class="relative group">
                   <input 
                     v-model="searchQuery"
+                    @focus="isSearching = true"
                     type="text" 
                     placeholder="Search" 
                     class="w-full bg-gray-100 dark:bg-[#262626] rounded-xl py-2.5 pl-10 pr-4 text-sm outline-none focus:ring-1 focus:ring-gray-300 dark:focus:ring-[#363636] transition-all"
@@ -90,7 +94,7 @@
             </div>
 
             <!-- Active Friends Row (Carousel) -->
-            <div v-if="!searchQuery" class="px-4 py-3 overflow-x-auto no-scrollbar flex items-center gap-4 border-b border-gray-50 dark:border-[#1a1a1a]">
+            <div v-if="!searchQuery && !isSearching" class="px-4 py-3 overflow-x-auto no-scrollbar flex items-center gap-4 border-b border-gray-50 dark:border-[#1a1a1a]">
                <div 
                  v-for="user in activeUsers" 
                  :key="user.id" 
@@ -109,8 +113,11 @@
 
             <!-- List Area -->
             <div class="flex-1 overflow-y-auto custom-scrollbar">
-              <!-- Search Results -->
-              <div v-if="searchQuery" class="flex flex-col">
+              <!-- Search Results / Suggested Friends -->
+              <div v-if="isSearching || searchQuery" class="flex flex-col">
+                 <div v-if="!searchQuery" class="px-5 py-2">
+                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Suggested</span>
+                 </div>
                  <div v-if="filteredFriends.length === 0" class="p-8 text-center text-gray-500 text-sm">
                     No accounts found.
                  </div>
@@ -545,7 +552,9 @@ const getChatAvatar = (conv) => {
 }
 
 const filteredFriends = computed(() => {
-  if (!searchQuery.value.trim()) return []
+  if (!searchQuery.value.trim()) {
+    return isSearching.value ? chatStore.friends : []
+  }
   const query = searchQuery.value.toLowerCase()
   return chatStore.friends.filter(f => 
     f.name.toLowerCase().includes(query) || 

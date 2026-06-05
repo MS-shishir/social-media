@@ -35,8 +35,6 @@ import { useThemeStore } from './stores/theme'
 import { usePresenceStore } from './stores/presence'
 import { useNotificationStore } from './stores/notification'
 import { useNotificationStore as useNotificationsStore } from './stores/notifications'
-import { usePostStore } from './stores/post'
-import { useUserStore } from './stores/user'
 import { useCallStore } from './stores/call'
 import FloatingChat from './components/common/FloatingChat.vue'
 import CallModal from './components/chat/CallModal.vue'
@@ -49,26 +47,24 @@ const themeStore = useThemeStore()
 const presenceStore = usePresenceStore()
 const notificationStore = useNotificationStore()
 const notificationsStore = useNotificationsStore()
-const postStore = usePostStore()
-const userStore = useUserStore()
 const callStore = useCallStore()
 
 onMounted(() => {
     themeStore.initTheme()
 })
 
-watch(() => authStore.isAuthenticated, async (isAuth) => {
+watch(() => authStore.isAuthenticated, (isAuth) => {
     if (isAuth) {
-        await Promise.all([
+        // Run all inits in background — do NOT await so page renders immediately
+        Promise.all([
           chatStore.init(),
           notificationsStore.init(),
-          postStore.init(),
-          userStore.init(),
           callStore.init()
-        ])
-        if (typeof window !== 'undefined' && window.Echo) {
-            presenceStore.joinGlobalPresence()
-        }
+        ]).then(() => {
+          if (typeof window !== 'undefined' && window.Echo) {
+              presenceStore.joinGlobalPresence()
+          }
+        })
     }
 }, { immediate: true })
 </script>

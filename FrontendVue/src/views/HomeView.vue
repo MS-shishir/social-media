@@ -24,14 +24,20 @@
 
          <PostCard v-for="post in posts" :key="post.id" :post="post" />
          
-         <div v-if="hasMorePages" class="flex justify-center py-4">
-            <button 
-              @click="loadMore" 
-              :disabled="loading"
-              class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
-            >
-              {{ loading ? 'Loading...' : 'Load More' }}
-            </button>
+         <!-- Infinite Scroll Sentinel -->
+         <div ref="sentinel" class="flex justify-center py-6">
+            <!-- Loading Spinner (shown while fetching more pages) -->
+            <div v-if="loading && posts.length > 0" class="flex items-center gap-2 text-gray-400 text-sm">
+               <svg class="animate-spin h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+               </svg>
+               <span>Loading more posts...</span>
+            </div>
+            <!-- End of feed message -->
+            <div v-else-if="!hasMorePages && posts.length > 0" class="text-gray-400 text-sm py-2">
+               You're all caught up! 🎉
+            </div>
          </div>
       </template>
     </div>
@@ -64,6 +70,9 @@ const loading = computed(() => postStore.loading)
 const hasMorePages = computed(() => postStore.pagination.currentPage < postStore.pagination.lastPage)
 const hasNewPosts = computed(() => postStore.hasNewPosts)
 
+const sentinel = ref(null)
+let observer = null
+
 const loadMore = () => {
   if (hasMorePages.value && !loading.value) {
     postStore.fetchPosts(postStore.pagination.currentPage + 1)
@@ -74,13 +83,39 @@ const showNewPosts = () => {
   postStore.showNewPosts()
 }
 
+const setupIntersectionObserver = () => {
+  if (!sentinel.value) return
+
+  observer = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0]
+      if (entry.isIntersecting) {
+        loadMore()
+      }
+    },
+    {
+      root: null,
+      rootMargin: '200px',
+      threshold: 0,
+    }
+  )
+
+  observer.observe(sentinel.value)
+}
+
 onMounted(() => {
+  // Start real-time listener immediately, fetch posts in parallel
+  postStore.init()
   postStore.fetchPosts().then(() => {
-     postStore.init()
+    setupIntersectionObserver()
   })
 })
 
 onUnmounted(() => {
   postStore.stopListeningForNewPosts()
+  if (observer) {
+    observer.disconnect()
+    observer = null
+  }
 })
 </script>

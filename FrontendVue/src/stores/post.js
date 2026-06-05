@@ -82,8 +82,11 @@ export const usePostStore = defineStore("post", () => {
   });
 
   const fetchPosts = async (page = 1) => {
+    // Only show full skeleton on first load, not on infinite scroll
     if (page === 1) {
       loading.value = true;
+    } else {
+      loading.value = true; // subtle spinner at bottom
     }
 
     try {
@@ -139,10 +142,11 @@ export const usePostStore = defineStore("post", () => {
       mappedPosts.forEach(post => listenForPostEvents(post.id));
     } catch (error) {
       console.warn("API Error (Feed):", error);
+      // No artificial delay — fail fast
       if (posts.value.length === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
         posts.value = generatePosts(10);
       }
+
     } finally {
       loading.value = false;
     }
